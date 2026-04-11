@@ -6,6 +6,11 @@
       "sourceType": "github",
       "computedHash": "414ac6b273f55f21bb769564d2992c6bfe3195c2d9c7b9a9b916c1c7d680c708"
     },
+    "shadcn": {
+      "source": "shadcn/ui",
+      "sourceType": "github",
+      "computedHash": "642a177bee320618caa49f5106cadb4e7594c606e867f61ba7b56d19cf745cd5"
+    },
     "tailwind-css": {
       "source": "PaulRBerg/agent-skills",
       "sourceType": "github",

@@ -1,0 +1,548 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // url      = env("DATABASE_URL")
+}
+
+// ─── ENUMS ────────────────────────────────────────────────────────────────────
+
+enum CampaignStatus {
+  DRAFT
+  GENERATING
+  PENDING_VALIDATION
+  LIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum PageStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum VariantStatus {
+  DRAFT
+  VALIDATED
+  REJECTED
+  LIVE
+}
+
+enum AdStatus {
+  DRAFT
+  PENDING_VALIDATION
+  APPROVED
+  PUSHED
+  REJECTED
+  PAUSED
+}
+
+enum Intent {
+  URGENCE
+  RECHERCHE_PRO
+}
+
+enum AbStrategy {
+  SPLIT_50_50
+  TEST_HEADLINE
+  TEST_CTA
+  TEST_HERO_IMAGE
+}
+
+enum KeywordMatchType {
+  BROAD
+  PHRASE
+  EXACT
+}
+
+enum EventType {
+  CLICK
+  IMPRESSION
+  CONVERSION
+  CALL
+}
+
+enum CtaType {
+  PHONE
+  FORM
+}
+
+enum FormInputType {
+  TEXT
+  TEL
+  EMAIL
+  SELECT
+  TEXTAREA
+  RADIO
+  CHECKBOX
+}
+
+// ─── SITES ────────────────────────────────────────────────────────────────────
+
+model Site {
+  id        String   @id @default(cuid())
+  domain    String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  campaigns Campaign[]
+  pages     Page[]
+}
+
+// ─── SERVICES ─────────────────────────────────────────────────────────────────
+
+model Service {
+  id       String @id @default(cuid())
+  slug     String @unique
+  label    String
+  category String
+
+  campaigns Campaign[]
+  pages     Page[]
+}
+
+// ─── ZONES ────────────────────────────────────────────────────────────────────
+
+model Zone {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  postalCode  String?
+  lat         Float?
+  lng         Float?
+  inseeCode   String?
+  department  String?
+  region      String?
+
+  campaigns   Campaign[]
+  pages       Page[]
+  radiusZones CampaignRadiusZone[]
+}
+
+// ─── SEGMENTS ─────────────────────────────────────────────────────────────────
+
+model Segment {
+  id           String @id @default(cuid())
+  slug         String @unique
+  label        String
+  tone         String
+  contentFocus String
+
+  campaignSegments CampaignSegment[]
+  pageVariants     PageVariant[]
+}
+
+// ─── CAMPAIGNS ────────────────────────────────────────────────────────────────
+
+model Campaign {
+  id          String         @id @default(cuid())
+  name        String
+  status      CampaignStatus @default(DRAFT)
+  intent      Intent
+  budgetEur   Int
+  abStrategy  AbStrategy
+  abVariants  Int            @default(2)
+  radiusKm    Int            @default(10)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  launchedAt  DateTime?
+  validatedAt DateTime?
+  validatedBy String?
+
+  siteId    String
+  site      Site    @relation(fields: [siteId], references: [id])
+
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id])
+
+  zoneId    String
+  zone      Zone    @relation(fields: [zoneId], references: [id])
+
+  segments        CampaignSegment[]
+  radiusZones     CampaignRadiusZone[]
+  pages           Page[]
+  adGroups        AdGroup[]
+  analyticsEvents AnalyticsEvent[]
+}
+
+model CampaignSegment {
+  campaignId String
+  segmentId  String
+
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+  segment  Segment  @relation(fields: [segmentId], references: [id])
+
+  @@id([campaignId, segmentId])
+}
+
+model CampaignRadiusZone {
+  campaignId String
+  zoneId     String
+  distanceKm Float
+
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+  zone     Zone     @relation(fields: [zoneId], references: [id])
+
+  @@id([campaignId, zoneId])
+}
+
+// ─── PAGES ────────────────────────────────────────────────────────────────────
+
+model Page {
+  id        String     @id @default(cuid())
+  url       String     @unique
+  status    PageStatus @default(DRAFT)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+
+  siteId    String
+  site      Site    @relation(fields: [siteId], references: [id])
+
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id])
+
+  zoneId    String
+  zone      Zone    @relation(fields: [zoneId], references: [id])
+
+  variants PageVariant[]
+}
+
+
+// ─── PAGE VARIANTS ────────────────────────────────────────────────────────────
+
+model PageVariant {
+  id            String        @id @default(cuid())
+  variantLetter String //variant A B C D E F...
+  status        VariantStatus @default(DRAFT)
+  ctaType       CtaType
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  pageId    String
+  page      Page    @relation(fields: [pageId], references: [id])
+
+  segmentId String
+  segment   Segment @relation(fields: [segmentId], references: [id])
+
+  // sections de la page
+  hero          PageHero?
+  trustBadges   PageTrustBadge[]
+  processSteps  PageProcessStep[]
+  serviceBlocks PageServiceBlock[]
+  faqItems      PageFaqItem[]
+  pricingItems  PagePricingItem[]
+
+  // CTA
+  phoneCta  PhoneCta?
+  formCta   FormCta?
+
+  adVariants      AdVariant[]
+  analyticsEvents AnalyticsEvent[]
+
+  @@unique([pageId, segmentId, variantLetter])
+}
+
+// ─── SECTION : HERO ───────────────────────────────────────────────────────────
+
+model PageHero {
+  id       String @id @default(cuid())
+  headline String             // titre principal H1
+  subtitle String?            // accroche sous le titre
+  bullet1  String?            // argument 1 (liste courte)
+  bullet2  String?            // argument 2
+  bullet3  String?            // argument 3
+  footer   String?            // mention sous les bullets (ex: "Serrures réparées rapidement")
+  imageUrl String?            // hero image (CDN key ou URL)
+
+  pageVariantId String      @unique
+  pageVariant   PageVariant @relation(fields: [pageVariantId], references: [id])
+}
+
+// ─── SECTION : TRUST BADGES ───────────────────────────────────────────────────
+
+model PageTrustBadge {
+  id        String @id @default(cuid())
+  sortOrder Int
+  iconKey   String // clé d'icône (ex: "home", "zap", "clock", "banknote", "x-circle")
+  label     String
+
+  pageVariantId String
+  pageVariant   PageVariant @relation(fields: [pageVariantId], references: [id])
+
+  @@unique([pageVariantId, sortOrder])
+}
+
+// ─── SECTION : PROCESSUS ──────────────────────────────────────────────────────
+
+model PageProcessStep {
+  id          String  @id @default(cuid())
+  sortOrder   Int
+  title       String
+  description String?
+
+  pageVariantId String
+  pageVariant   PageVariant @relation(fields: [pageVariantId], references: [id])
+
+  @@unique([pageVariantId, sortOrder])
+}
+
+// ─── SECTION : SERVICES ───────────────────────────────────────────────────────
+
+model PageServiceBlock {
+  id        String   @id @default(cuid())
+  sortOrder Int
+  name      String
+  imageUrl  String?
+  description String?
+
+  pageVariantId String
+  pageVariant   PageVariant @relation(fields: [pageVariantId], references: [id])
+
+  subServices     PageSubService[]
+  portfolioImages PagePortfolioImage[]
+
+  @@unique([pageVariantId, sortOrder])
+}
+
+model PageSubService {
+  id          String  @id @default(cuid())
+  sortOrder   Int
+  name        String
+  description String?
+
+  serviceBlockId String
+  serviceBlock   PageServiceBlock @relation(fields: [serviceBlockId], references: [id])
+
+  @@unique([serviceBlockId, sortOrder])
+}
+
+model PagePortfolioImage {
+  id        String @id @default(cuid())
+  sortOrder Int
+  imageUrl  String
+  altText   String?
+
+  serviceBlockId String
+  serviceBlock   PageServiceBlock @relation(fields: [serviceBlockId], references: [id])
+
+  @@unique([serviceBlockId, sortOrder])
+}
+
+// ─── SECTION : FAQ ────────────────────────────────────────────────────────────
+
+model PageFaqItem {
+  id       String @id @default(cuid())
+  sortOrder Int   @default(0)
+  question String
+  answer   String
+
+  pageVariantId String
+  pageVariant   PageVariant @relation(fields: [pageVariantId], references: [id])
+
+  @@unique([pageVariantId, sortOrder])
+}
+
+// ─── SECTION : TARIFS (optionnelle) ──────────────────────────────────────────
+
+model PagePricingItem {
+  id          String  @id @default(cuid())
+  sortOrder   Int
+  label       String
+  priceEurCent Int?   // null = "sur devis"
+  description String?
+
+  pageVariantId String
+  pageVariant   PageVariant @relation(fields: [pageVariantId], references: [id])
+
+  @@unique([pageVariantId, sortOrder])
+}
+
+// ─── CTA : TÉLÉPHONE ─────────────────────────────────────────────────────────
+
+model PhoneCta {
+  id           String @id @default(cuid())
+  phoneNumber  String
+  displayLabel String
+
+  pageVariantId String      @unique
+  pageVariant   PageVariant @relation(fields: [pageVariantId], references: [id])
+
+  clickEvents CtaClickEvent[]
+}
+
+model CtaClickEvent {
+  id         String   @id @default(cuid())
+  occurredAt DateTime @default(now())
+  sessionId  String?
+  userAgent  String?
+
+  phoneCtaId String
+  phoneCta   PhoneCta @relation(fields: [phoneCtaId], references: [id])
+
+  @@index([phoneCtaId, occurredAt])
+}
+
+// ─── CTA : FORMULAIRE MULTI-STEP ─────────────────────────────────────────────
+
+model FormCta {
+  id           String @id @default(cuid())
+  displayLabel String
+
+  pageVariantId String      @unique
+  pageVariant   PageVariant @relation(fields: [pageVariantId], references: [id])
+
+  steps       FormStep[]
+  submissions FormSubmission[]
+}
+
+model FormStep {
+  id    String  @id @default(cuid())
+  order Int
+  title String?
+
+  formCtaId String
+  formCta   FormCta @relation(fields: [formCtaId], references: [id])
+
+  fields FormField[]
+
+  @@unique([formCtaId, order])
+}
+
+model FormField {
+  id          String        @id @default(cuid())
+  order       Int
+  fieldKey    String
+  inputType   FormInputType
+  label       String
+  placeholder String?
+  required    Boolean       @default(true)
+  options     Json?
+  validation  Json?
+
+  stepId String
+  step   FormStep @relation(fields: [stepId], references: [id])
+
+  @@unique([stepId, order])
+}
+
+model FormSubmission {
+  id              String    @id @default(cuid())
+  occurredAt      DateTime  @default(now())
+  sessionId       String?
+  completedAt     DateTime?
+  lastStepReached Int       @default(1)
+
+  formCtaId String
+  formCta   FormCta @relation(fields: [formCtaId], references: [id])
+
+  stepEvents FormStepEvent[]
+  answers    FormAnswer[]
+
+  @@index([formCtaId, occurredAt])
+}
+
+model FormStepEvent {
+  id        String    @id @default(cuid())
+  stepOrder Int
+  enteredAt DateTime  @default(now())
+  exitedAt  DateTime?
+  completed Boolean   @default(false)
+
+  submissionId String
+  submission   FormSubmission @relation(fields: [submissionId], references: [id])
+
+  @@unique([submissionId, stepOrder])
+}
+
+model FormAnswer {
+  id       String @id @default(cuid())
+  fieldKey String
+  value    String
+
+  submissionId String
+  submission   FormSubmission @relation(fields: [submissionId], references: [id])
+
+  @@unique([submissionId, fieldKey])
+}
+
+// ─── ADWORDS ──────────────────────────────────────────────────────────────────
+
+model AdGroup {
+  id     String   @id @default(cuid())
+  name   String
+  status AdStatus @default(DRAFT)
+
+  // champs Adwords spécifiques à compléter (googleAdGroupId, googleCampaignId, etc.)
+
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+
+  adVariants AdVariant[]
+  keywords   Keyword[]
+}
+
+model AdVariant {
+  id            String    @id @default(cuid())
+  variantLetter String
+  status        AdStatus  @default(DRAFT)
+  approvedAt    DateTime?
+  rejectedAt    DateTime?
+  pushedAt      DateTime?
+
+  // champs Adwords à compléter (headline1-3, description1-2, finalUrl, googleAdId, etc.)
+
+  adGroupId     String
+  adGroup       AdGroup @relation(fields: [adGroupId], references: [id])
+
+  pageVariantId String
+  pageVariant   PageVariant @relation(fields: [pageVariantId], references: [id])
+
+  analyticsEvents AnalyticsEvent[]
+}
+
+model Keyword {
+  id        String          @id @default(cuid())
+  text      String
+  matchType KeywordMatchType
+
+  // champs Adwords à compléter (googleKeywordId, estimatedCpc, qualityScore, etc.)
+
+  adGroupId String
+  adGroup   AdGroup @relation(fields: [adGroupId], references: [id])
+
+  @@unique([adGroupId, text, matchType])
+}
+
+// ─── ANALYTICS   ───────────────────────────────────────────────
+
+model AnalyticsEvent {
+  id         String    @id @default(cuid())
+  eventType  EventType
+  occurredAt DateTime  @default(now())
+
+  clicks      Int @default(0)
+  impressions Int @default(0)
+  conversions Int @default(0)
+  costEurCent Int @default(0)
+
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+
+  pageVariantId String?
+  pageVariant   PageVariant? @relation(fields: [pageVariantId], references: [id])
+
+  adVariantId String?
+  adVariant   AdVariant? @relation(fields: [adVariantId], references: [id])
+
+  @@index([campaignId, occurredAt])
+  @@index([pageVariantId])
+}
+
+ 

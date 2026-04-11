@@ -1,0 +1,83 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap");
+@import "@clean-starter/ui/styles.css";
+@source "../../../packages/ui/src/**/*.{js,ts,jsx,tsx}";
+@source "./**/*.{js,ts,jsx,tsx}";
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  /* Primaire — orange/amber industriel */
+  --primary:         #f5a623;
+  --primary-deep:    #d4831a;
+  --primary-soft:    rgba(245, 166, 35, 0.12);
+
+  /* Navy — bleu sombre structurel */
+  --navy:            #1b2a4a;
+  --navy-soft:       #2e4170;
+  --navy-muted:      #4a5f82;
+
+  /* Surfaces */
+  --surface:         rgba(255, 255, 255, 0.78);
+  --surface-strong:  rgba(255, 255, 255, 0.94);
+  --foam:            #f8fafd;
+  --bg-base:         #f0f4fa;
+
+  /* UI utilitaires */
+  --line:            rgba(27, 42, 74, 0.13);
+  --inset-glint:     rgba(255, 255, 255, 0.85);
+  --kicker:          rgba(245, 166, 35, 0.92);
+  --header-bg:       rgba(248, 250, 253, 0.88);
+  --chip-bg:         rgba(255, 255, 255, 0.82);
+  --chip-line:       rgba(27, 42, 74, 0.18);
+  --link-bg-hover:   rgba(255, 255, 255, 0.92);
+  --hero-a:          rgba(245, 166, 35, 0.28);
+  --hero-b:          rgba(27, 42, 74, 0.16);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="light"]) {
+    --primary:         #fbb542;
+    --primary-deep:    #fcd07a;
+    --primary-soft:    rgba(251, 181, 66, 0.14);
+
+    --navy:            #cdd9f0;
+    --navy-soft:       #a0b2d4;
+    --navy-muted:      #7a90b8;
+
+    --surface:         rgba(15, 22, 40, 0.82);
+    --surface-strong:  rgba(11, 18, 34, 0.94);
+    --foam:            #0b1220;
+    --bg-base:         #080e1c;
+
+    --line:            rgba(200, 215, 240, 0.16);
+    --inset-glint:     rgba(200, 220, 255, 0.12);
+    --kicker:          #fbb542;
+    --header-bg:       rgba(8, 14, 28, 0.82);
+    --chip-bg:         rgba(12, 20, 38, 0.9);
+    --chip-line:       rgba(200, 215, 240, 0.2);
+    --link-bg-hover:   rgba(20, 32, 58, 0.82);
+    --hero-a:          rgba(251, 181, 66, 0.16);
+    --hero-b:          rgba(27, 42, 74, 0.28);
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body, #app { min-height: 100%; }
+
+body {
+  margin: 0;
+  color: var(--navy);
+  font-family: var(--font-sans);
+  background-color: var(--bg-base);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
